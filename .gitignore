@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo
+
+# Installer packages belong in GitHub Releases
+*.exe
+*.msi
+*.AppImage
+*.deb
+*.rpm
+
+# Local data and configuration
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*
+*.log
+.DS_Store
+Thumbs.db
