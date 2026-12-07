@@ -3,23 +3,26 @@ import { create } from 'zustand';
 
 export const statuses = ['Не изучено', 'Изучаю', 'Понимаю', 'Готов ответить'] as const;
 export type Status = 0 | 1 | 2 | 3;
-type TopicState = { topicId: string; status: Status; note: string };
+export type TopicState = { topicId: string; status: Status; note: string };
 export type Bookmark = { topicId: string; sectionId: string };
-type StudyData = { topics: TopicState[]; bookmarks: Bookmark[]; lastPath: string | null };
+export type StudyBackup = { topics: TopicState[]; bookmarks: Bookmark[] };
+type StudyData = StudyBackup & { lastPath: string | null; preferences: string | null };
 type Change =
   | { type: 'status'; topicId: string; status: Status }
   | { type: 'note'; topicId: string; note: string }
   | ({ type: 'bookmark'; saved: boolean } & Bookmark)
-  | { type: 'lastPath'; path: string };
+  | { type: 'lastPath'; path: string }
+  | { type: 'preferences'; value: string }
+  | ({ type: 'importBackup' } & StudyBackup);
 
-const empty: StudyData = { topics: [], bookmarks: [], lastPath: null };
+const empty: StudyData = { topics: [], bookmarks: [], lastPath: null, preferences: null };
 const previewKey = 'discrete.study.v1';
 export const desktop = isTauri();
 const sameBookmark = (a: Bookmark, b: Bookmark) => a.topicId === b.topicId && a.sectionId === b.sectionId;
 
 function previewData(): StudyData {
   const raw = localStorage.getItem(previewKey);
-  return raw ? JSON.parse(raw) as StudyData : empty;
+  return raw ? { ...empty, ...JSON.parse(raw) as Partial<StudyData> } : empty;
 }
 
 const repository = {
@@ -32,6 +35,16 @@ const repository = {
     let updated: StudyData;
     if (change.type === 'lastPath') {
       updated = { ...data, lastPath: change.path };
+    } else if (change.type === 'preferences') {
+      updated = { ...data, preferences: change.value };
+    } else if (change.type === 'importBackup') {
+      const topics = new Map(data.topics.map((row) => [row.topicId, row]));
+      for (const row of change.topics) topics.set(row.topicId, row);
+      const bookmarks = [...data.bookmarks];
+      for (const bookmark of change.bookmarks) {
+        if (!bookmarks.some((saved) => sameBookmark(saved, bookmark))) bookmarks.unshift(bookmark);
+      }
+      updated = { ...data, topics: [...topics.values()], bookmarks };
     } else if (change.type === 'bookmark') {
       const bookmarks = data.bookmarks.filter((bookmark) => !sameBookmark(bookmark, change));
       const { topicId, sectionId } = change;

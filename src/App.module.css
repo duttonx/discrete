@@ -123,7 +123,7 @@
 .readingSection, .proof, .note { scroll-margin-top: 75px; }
 .readingSection > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 .readingSection h2 { margin: 0; font-size: 19px; font-weight: 620; letter-spacing: -.025em; }
-.markdown { color: #d3d0dc; font-size: 14px; line-height: 1.72; }
+.markdown { color: #d3d0dc; font-size: var(--reading-text-size, 14px); line-height: 1.72; }
 .markdown p { margin: 10px 0 12px; }
 .markdown a { color: var(--accent); text-decoration: underline; }
 .markdown img { display: block; max-width: 100%; height: auto; margin: 10px auto; }
@@ -194,10 +194,39 @@
 .searchField input { flex: 1; min-width: 0; padding: 6px 4px; border: 0; background: none; color: var(--text); font-size: 14px; }
 .searchResults { margin: 0; padding: 5px; list-style: none; }
 .searchResults a { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px; border-radius: 5px; font-size: 13px; }
-.searchResults a:hover { background: #342846; }
+.searchResults a:hover, .searchResults a[data-selected='true'] { background: #342846; }
 .searchResults small { display: block; margin-top: 4px; color: var(--muted); }
 .searchResults svg { color: var(--accent); }
 .searchEmpty { padding: 0 15px 12px; color: var(--muted); font-size: 13px; }
+
+.settingsDialog { width: min(660px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: 0; border: 1px solid #55466a; border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 12px 55px #000b; }
+.settingsDialog::backdrop { background: #100d18a8; backdrop-filter: blur(3px); }
+.settingsPanel { padding: clamp(16px, 3vw, 26px); }
+.settingsHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+.settingsHeader h2 { margin: 0; font-size: 23px; letter-spacing: -.025em; }
+.settingsSection { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 14px; font-size: 13px; }
+.settingsSection h3 { margin: 0 0 6px; font-size: 15px; }
+.settingsSection p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
+.settingsSection p[role='status'] { margin: 12px 0 0; }
+.settingsRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 43px; }
+.settingsRow select { width: min(52%, 226px); margin: 0; }
+.settingsActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backupConfirmation { margin-top: 12px; padding: 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--rail); }
+.backupConfirmation strong { display: block; margin-bottom: 6px; overflow-wrap: anywhere; }
+.bindingList { display: grid; gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+.bindingList li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.bindingList button { justify-content: center; min-width: 124px; min-height: 32px; white-space: nowrap; }
+.bindingList button[data-hotkey-capture] { color: var(--accent); border-color: var(--accent); }
+.bindingList kbd { font-family: var(--mono); }
+.settingsMessage { margin: 12px 0 0; color: var(--accent); font-size: 13px; }
+
+.findBar { position: sticky; z-index: 2; top: 60px; display: flex; align-items: center; gap: 6px; padding: 6px clamp(10px, 2.8vw, 24px); background: var(--panel); border-bottom: 1px solid var(--line); color: var(--muted); }
+.findBar input { min-width: 80px; width: min(48%, 320px); padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--rail); color: var(--text); font-size: 13px; }
+.findCount { margin-left: auto; font-size: 11px; white-space: nowrap; }
+.findBar button:disabled { opacity: .4; }
+.shell[data-finding='true'] .examAnswer > section { content-visibility: visible; }
+:global(::highlight(discrete-find)) { color: #171414; background: #f1cf80; }
+:global(::highlight(discrete-current)) { color: #171414; background: #ff9a51; }
 
 @media (max-width: 1000px) {
   .shell { grid-template-columns: 194px minmax(0, 1fr); }

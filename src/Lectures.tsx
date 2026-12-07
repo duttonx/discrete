@@ -2,6 +2,8 @@ import { ArrowUpRight, FileText, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Topic } from './content';
 import { lectureHref, lectures, referencesFor, type Lecture } from './lectureData';
+import { readPreferences } from './preferences';
+import { useStudy } from './study';
 import styles from './App.module.css';
 
 type Pdf = { lecture: Lecture; href: string };
@@ -9,6 +11,7 @@ const LectureViewerContext = createContext<((pdf: Pdf) => void) | null>(null);
 
 function LectureDialog({ pdf, close }: { pdf: Pdf; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const dismiss = useStudy((state) => readPreferences(state.data.preferences).bindings.dismiss);
 
   useEffect(() => {
     const element = dialog.current;
@@ -17,11 +20,12 @@ function LectureDialog({ pdf, close }: { pdf: Pdf; close: () => void }) {
   }, []);
 
   return <dialog ref={dialog} className={styles.lectureDialog} aria-labelledby="lecture-title" onClose={close}
+    onCancel={(event) => { if (dismiss !== 'Escape') event.preventDefault(); }}
     onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     <div className={styles.lectureDialogBody}>
       <header>
         <h2 id="lecture-title">Лекция {pdf.lecture.number}. {pdf.lecture.title}</h2>
-        <button type="button" className={styles.iconButton} aria-label="Закрыть лекцию" onClick={close}><X size={20} /></button>
+        <button type="button" autoFocus className={styles.iconButton} aria-label="Закрыть лекцию" onClick={close}><X size={20} /></button>
       </header>
       <iframe src={pdf.href} title={'PDF · ' + pdf.lecture.title} />
     </div>

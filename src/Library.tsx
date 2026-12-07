@@ -137,7 +137,7 @@ export function Exam() {
       <ol id="exam-questions">{ticket.questions.map((id, index) => {
         const topic = topicsById.get(id)!;
         return <li key={id}>
-          <h3>{ticket.questionTitles[index]}</h3>
+          <h3 data-find-content>{ticket.questionTitles[index]}</h3>
           {revealed && <div className={styles.examAnswer}>
             {topic.sections.filter(({ id: sectionId }) => sectionId !== 'oral').map((section) =>
               <section key={section.id}>

@@ -27,19 +27,20 @@ pub struct StudyData {
     topics: Vec<TopicState>,
     bookmarks: Vec<Bookmark>,
     last_path: Option<String>,
+    preferences: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct TopicState {
+pub struct TopicState {
     topic_id: String,
     status: u8,
     note: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Bookmark {
+pub struct Bookmark {
     topic_id: String,
     section_id: String,
 }
@@ -51,6 +52,8 @@ pub enum Change {
     Note { topic_id: String, note: String },
     Bookmark { topic_id: String, section_id: String, saved: bool },
     LastPath { path: String },
+    Preferences { value: String },
+    ImportBackup { topics: Vec<TopicState>, bookmarks: Vec<Bookmark> },
 }
 
 fn snapshot(connection: &Connection) -> rusqlite::Result<StudyData> {
@@ -67,7 +70,26 @@ fn snapshot(connection: &Connection) -> rusqlite::Result<StudyData> {
     let last_path = connection.query_row(
         "SELECT value FROM preferences WHERE key = 'last_path'", [], |row| row.get(0),
     ).optional()?;
-    Ok(StudyData { topics, bookmarks, last_path })
+    let preferences = connection.query_row(
+        "SELECT value FROM preferences WHERE key = 'settings'", [], |row| row.get(0),
+    ).optional()?;
+    Ok(StudyData { topics, bookmarks, last_path, preferences })
+}
+
+fn import_backup(connection: &Connection, topics: Vec<TopicState>, bookmarks: Vec<Bookmark>) -> rusqlite::Result<usize> {
+    let mut write_topic = connection.prepare(
+        "INSERT INTO topics VALUES (?1, ?2, ?3)
+         ON CONFLICT(topic_id) DO UPDATE SET status = excluded.status, note = excluded.note",
+    )?;
+    let mut write_bookmark = connection.prepare("INSERT INTO bookmarks VALUES (?1, ?2) ON CONFLICT DO NOTHING")?;
+    let mut changes = 0;
+    for topic in topics {
+        changes += write_topic.execute(params![topic.topic_id, topic.status, topic.note])?;
+    }
+    for bookmark in bookmarks {
+        changes += write_bookmark.execute(params![bookmark.topic_id, bookmark.section_id])?;
+    }
+    Ok(changes)
 }
 
 #[tauri::command]
@@ -107,6 +129,12 @@ pub fn update_study(database: State<'_, Database>, change: Change) -> Result<Stu
              ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![path],
         ),
+        Change::Preferences { value } => transaction.execute(
+            "INSERT INTO preferences VALUES ('settings', ?1)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![value],
+        ),
+        Change::ImportBackup { topics, bookmarks } => import_backup(&transaction, topics, bookmarks),
     }.map_err(|error| error.to_string())?;
 
     let data = snapshot(&transaction).map_err(|error| error.to_string())?;

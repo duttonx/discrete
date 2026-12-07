@@ -19,12 +19,12 @@ export function TicketPage() {
 
   return <div className={styles.page}>
     <BackLink path="/tickets">Все билеты</BackLink>
-    <div className={styles.pageHeading}><h1>Билет {formatTicket(ticket.number)}</h1><p>{ticket.title}</p></div>
+    <div className={styles.pageHeading} data-find-content><h1>Билет {formatTicket(ticket.number)}</h1><p>{ticket.title}</p></div>
     <ol className={styles.questions}>{ticket.questions.map((id, index) => {
       const topic = topicsById.get(id)!;
       return <li key={id}><Link to={topicPath(id) + '?ticket=' + ticket.number}>
         <span className={styles.ticketNumber}>{formatTicket(index + 1)}</span>
-        <span><strong>{ticket.questionTitles[index]}</strong><small>{topic.summary}</small></span>
+        <span><strong data-find-content>{ticket.questionTitles[index]}</strong><small data-find-content>{topic.summary}</small></span>
         <span className={styles.questionStatus}>{statuses[statusOf(data, primaryTopicId(id))]}</span><ChevronRight size={17} />
       </Link></li>;
     })}</ol>
@@ -34,12 +34,15 @@ export function TicketPage() {
 function Note({ topicId, existing }: { topicId: string; existing: string }) {
   const save = useStudy((state) => state.save);
   const pending = useStudy((state) => state.pending);
-  const [note, setNote] = useState(existing);
+  const [draft, setDraft] = useState<string>();
+  const note = draft ?? existing;
   return <section className={styles.note}>
     <label htmlFor="note">Личная заметка</label>
-    <textarea id="note" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
+    <textarea id="note" rows={3} value={note} onChange={(event) => setDraft(event.target.value === existing ? undefined : event.target.value)} />
     <button type="button" className={styles.secondary} disabled={pending > 0 || note === existing}
-      onClick={() => void save({ type: 'note', topicId, note })}>Сохранить заметку</button>
+      onClick={() => void save({ type: 'note', topicId, note }).then((saved) => {
+        if (saved) setDraft((current) => current === note ? undefined : current);
+      })}>Сохранить заметку</button>
   </section>;
 }
 
@@ -54,15 +57,15 @@ function ReadingSection({ topic, section }: { topic: Topic; section: Topic['sect
   </button>;
   if (section.id === 'proof') {
     return <section id={section.id} className={styles.proof}>
-      <details onToggle={(event) => setProofOpen(event.currentTarget.open)}>
-        <summary><ChevronRight size={17} /><strong>{section.title}</strong></summary>
+      <details data-find-proof onToggle={(event) => setProofOpen(event.currentTarget.open)}>
+        <summary><ChevronRight size={17} /><strong data-find-content>{section.title}</strong></summary>
         {proofOpen && <MathText>{section.body}</MathText>}
       </details>
       <div className={styles.proofBookmark}>{bookmark}</div>
     </section>;
   }
   return <section id={section.id} className={styles.readingSection}>
-    <div><h2>{section.title}</h2>{bookmark}</div>
+    <div><h2 data-find-content>{section.title}</h2>{bookmark}</div>
     <MathText>{section.body}</MathText>
   </section>;
 }
@@ -94,8 +97,8 @@ function Reader({ topic }: { topic: Topic }) {
     <BackLink path={from ? ticketPath(from) : '/tickets'}>{from ? 'Билет ' + formatTicket(from.number) : 'Все билеты'}</BackLink>
     <div className={styles.pageHeading}>
       <p className={styles.topicCategory}>{topic.category}</p>
-      <h1>{topic.title}</h1>
-      <p>{topic.summary}</p>
+      <h1 data-find-content>{topic.title}</h1>
+      <p data-find-content>{topic.summary}</p>
     </div>
     <div className={styles.readingLayout}>
       <article>

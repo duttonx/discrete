@@ -1,12 +1,14 @@
-import { ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleCheck, FileText, FlaskConical, LayoutGrid, Network, PanelLeft, Search } from 'lucide-react';
-import { lazy, Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
-import { create } from 'zustand';
+import { ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleCheck, FileText, FlaskConical, LayoutGrid, Network, PanelLeft, Search, Settings as SettingsIcon } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { version } from '../package.json';
-import { formatTicket, searchTopics, ticketPath, tickets, topicPath } from './content';
+import { formatTicket, searchTopics, ticketPath, tickets, topicPath, topicsById } from './content';
+import { FindBar } from './FindBar';
 import { Bookmarks, Catalog, Exam, Overview } from './Library';
 import { LectureCatalog, LectureViewer } from './Lectures';
+import { readPreferences, shortcutFor, shortcutLabel, shortcuts } from './preferences';
 import { TicketPage, TopicPage } from './Reading';
+import { Settings } from './Settings';
 import { useStudy } from './study';
 import styles from './App.module.css';
 
@@ -21,17 +23,12 @@ const navigation = [
   { path: '/exam', label: 'Режим экзамена', icon: FlaskConical },
 ];
 
-const useWorkspace = create<{ sidebar: boolean | null; search: boolean; toggleSidebar: () => void }>((set) => ({
-  sidebar: null,
-  search: false,
-  toggleSidebar: () => set(({ sidebar }) => ({ sidebar: !(sidebar ?? matchMedia('(min-width: 801px)').matches) })),
-}));
-
-function SearchDialog() {
+function SearchDialog({ close, dismissKey }: { close: () => void; dismissKey: string }) {
   const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-  const close = () => useWorkspace.setState({ search: false });
-  const results = searchTopics(useDeferredValue(query));
+  const navigate = useNavigate();
+  const results = useMemo(() => searchTopics(query), [query]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -39,17 +36,35 @@ function SearchDialog() {
     return () => element?.close();
   }, []);
 
-  return <dialog ref={dialog} className={styles.searchDialog} onClose={close}
+  return <dialog ref={dialog} className={styles.searchDialog} aria-label="Поиск по материалам" onClose={close}
+    onCancel={(event) => event.preventDefault()}
     onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     <div className={styles.searchPanel}>
       <label className={styles.searchField}>
         <Search size={19} />
-        <input autoFocus aria-label="Поиск по материалам" value={query} onChange={(event) => setQuery(event.target.value)}
+        <input autoFocus aria-label="Поиск по материалам" value={query} onChange={(event) => {
+          setQuery(event.target.value);
+          setSelected(0);
+        }} onKeyDown={(event) => {
+          if (event.defaultPrevented || !results.length || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const next = (selected + step + results.length) % results.length;
+            setSelected(next);
+            dialog.current?.querySelectorAll('li')[next]?.scrollIntoView({ block: 'nearest' });
+          } else if (event.key === 'Enter' && results[selected]) {
+            event.preventDefault();
+            navigate(topicPath(results[selected].id));
+            close();
+          }
+        }}
           placeholder="Найти тему, билет или определение…" />
-        <button type="button" className={styles.key} onClick={close}>Esc</button>
+        <button type="button" className={styles.key} onClick={close} aria-label="Закрыть поиск">{shortcutLabel(dismissKey)}</button>
       </label>
       <ul className={styles.searchResults}>
-        {results.map((topic) => <li key={topic.id}><Link to={topicPath(topic.id)} onClick={close}>
+        {results.map((topic, index) => <li key={topic.id}><Link to={topicPath(topic.id)} onClick={close}
+          data-selected={index === selected} aria-current={index === selected ? 'true' : undefined}>
           <div><strong>{topic.title}</strong><small>{topic.category}</small></div><ArrowUpRight size={16} />
         </Link></li>)}
       </ul>
@@ -64,24 +79,97 @@ export function App() {
 
 function Workspace() {
   const location = useLocation();
-  const { sidebar, search, toggleSidebar } = useWorkspace();
-  const { ready, pending, error, load } = useStudy();
+  const navigate = useNavigate();
+  const { ready, pending, error, load, data } = useStudy();
+  const preferences = useMemo(() => readPreferences(data.preferences), [data.preferences]);
+  const [sidebar, setSidebar] = useState<boolean | null>(null);
+  const [modal, setModal] = useState<'search' | 'settings'>();
+  const [findRoute, setFindRoute] = useState<string>();
+  const resumed = useRef(false);
+  const main = useRef<HTMLElement>(null);
+  const find = findRoute === location.key;
+  const toggleSidebar = () => setSidebar((value) => !(value ?? matchMedia('(min-width: 801px)').matches));
   const current = navigation.find(({ path }) => path === location.pathname);
   const activeSection = current?.label ?? (location.pathname.startsWith('/tickets/') ? 'Билеты' : 'Материалы');
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (!ready || resumed.current) return;
+    resumed.current = true;
+    const lastTopic = data.lastPath?.match(/^\/topics\/([^/]+)$/)?.[1];
+    if (preferences.startup === 'resume' && location.pathname === '/' && lastTopic && topicsById.has(lastTopic)) {
+      void navigate(topicPath(lastTopic), { replace: true });
+    }
+  }, [ready, data.lastPath, preferences.startup, location.pathname, navigate]);
+
+  useEffect(() => {
+    setFindRoute(undefined);
+  }, [location.key]);
+
+  useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        useWorkspace.setState({ search: true });
+      if (event.defaultPrevented || !(event.target instanceof Element) || event.target.closest('[data-hotkey-capture]')) return;
+      const binding = shortcutFor(event);
+      const action = shortcuts.find((shortcut) => preferences.bindings[shortcut.action] === binding)?.action;
+      if (!action) return;
+      const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+      if (dialog) {
+        if (action === 'dismiss') {
+          event.preventDefault();
+          if (!event.repeat) {
+            if (modal) setModal(undefined);
+            else dialog.close();
+          }
+        }
+        return;
+      }
+      const editable = event.target.closest('input, textarea, select, [contenteditable="true"]');
+      if (editable && ['sidebar', 'previousTicket', 'nextTicket'].includes(action)) return;
+      const { pathname, search } = location;
+      switch (action) {
+        case 'search':
+        case 'settings':
+          event.preventDefault();
+          if (!event.repeat) setModal(action);
+          break;
+        case 'find':
+          event.preventDefault();
+          if (/^\/(?:topics|tickets)\//.test(pathname) || pathname === '/exam') {
+            if (find) main.current?.previousElementSibling?.querySelector('input')?.select();
+            else setFindRoute(location.key);
+          }
+          break;
+        case 'sidebar':
+          event.preventDefault();
+          if (!event.repeat) toggleSidebar();
+          break;
+        case 'previousTicket':
+        case 'nextTicket': {
+          const number = pathname.match(/^\/tickets\/(\d+)$/)?.[1];
+          const topic = pathname.match(/^\/topics\/([^/]+)$/)?.[1];
+          const from = topic ? new URLSearchParams(search).get('ticket') : null;
+          const index = tickets.findIndex((ticket) => String(ticket.number) === number
+            || (topic && String(ticket.number) === from && ticket.questions.includes(topic)));
+          if (index < 0) break;
+          event.preventDefault();
+          const ticket = tickets[index + (action === 'previousTicket' ? -1 : 1)];
+          if (ticket && !event.repeat) void navigate(ticketPath(ticket));
+          break;
+        }
+        case 'dismiss':
+          if (find) {
+            event.preventDefault();
+            setFindRoute(undefined);
+          }
+          break;
       }
     }
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, []);
+    window.addEventListener('keydown', handleShortcut, true);
+    return () => window.removeEventListener('keydown', handleShortcut, true);
+  }, [find, location, modal, navigate, preferences.bindings]);
 
-  return <div className={styles.shell} data-sidebar={sidebar === null ? undefined : sidebar}>
+  return <div className={styles.shell} data-sidebar={sidebar === null ? undefined : sidebar} data-finding={find}
+    style={{ '--reading-text-size': preferences.readingSize + 'px' } as CSSProperties}>
     <aside className={styles.sidebar}>
       <Link to="/" className={styles.brand} aria-label="Discrete. Главная">
         <span className={styles.mark} aria-hidden="true">𝒟</span> <span>Discrete<span>.</span></span>
@@ -100,15 +188,21 @@ function Workspace() {
     </aside>
     <div className={styles.workArea}>
       <header className={styles.topbar}>
-        <button type="button" onClick={toggleSidebar} className={styles.iconButton} aria-label="Переключить боковую панель">
+        <button type="button" onClick={toggleSidebar} className={styles.iconButton} aria-label="Переключить боковую панель"
+          title={shortcutLabel(preferences.bindings.sidebar)}>
           <PanelLeft size={17} />
         </button>
         <div className={styles.breadcrumb}><span>Дискретная математика</span><ChevronRight size={13} /><strong>{activeSection}</strong></div>
-        <button type="button" className={styles.searchButton} onClick={() => useWorkspace.setState({ search: true })}>
-          <Search size={16} /><span>Поиск</span><kbd>Ctrl K</kbd>
+        <button type="button" className={styles.searchButton} onClick={() => setModal('search')}>
+          <Search size={16} /><span>Поиск</span><kbd>{shortcutLabel(preferences.bindings.search)}</kbd>
+        </button>
+        <button type="button" className={styles.iconButton} onClick={() => setModal('settings')} aria-label="Настройки"
+          title={'Настройки · ' + shortcutLabel(preferences.bindings.settings)}>
+          <SettingsIcon size={18} />
         </button>
       </header>
-      <main className={styles.main}>
+      {find && <FindBar main={main} close={() => setFindRoute(undefined)} />}
+      <main ref={main} className={styles.main}>
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/tickets" element={<Catalog />} />
@@ -127,6 +221,7 @@ function Workspace() {
         <span>Discrete. {version}</span>
       </footer>
     </div>
-    {search && <SearchDialog />}
+    {modal === 'search' && <SearchDialog close={() => setModal(undefined)} dismissKey={preferences.bindings.dismiss} />}
+    {modal === 'settings' && <Settings preferences={preferences} close={() => setModal(undefined)} />}
   </div>;
 }

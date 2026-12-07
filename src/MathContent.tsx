@@ -11,7 +11,7 @@ import styles from './App.module.css';
 const mathOptions = { macros: { '\\iffdef': '\\overset{def}{\\Leftrightarrow}' }, strict: 'ignore' as const };
 
 export default memo(function MathContent({ children }: { children: string }) {
-  return <div className={styles.markdown}><ReactMarkdown
+  return <div className={styles.markdown} data-find-content><ReactMarkdown
     remarkPlugins={[remarkMath, remarkGfm]}
     rehypePlugins={[[rehypeKatex, mathOptions]]}
     components={{
