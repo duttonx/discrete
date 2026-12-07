@@ -1,6 +1,6 @@
 [package]
 name = "discrete"
-version = "0.1.0"
+version = "0.1.1"
 description = "Локальное приложение для подготовки к экзамену по дискретной математике"
 edition = "2021"
 

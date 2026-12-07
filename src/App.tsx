@@ -2,11 +2,12 @@ import { ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleChec
 import { lazy, Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { create } from 'zustand';
+import { version } from '../package.json';
 import { formatTicket, searchTopics, ticketPath, tickets, topicPath } from './content';
 import { Bookmarks, Catalog, Exam, Overview } from './Library';
 import { LectureCatalog, LectureViewer } from './Lectures';
 import { TicketPage, TopicPage } from './Reading';
-import { desktop, useStudy } from './study';
+import { useStudy } from './study';
 import styles from './App.module.css';
 
 const KnowledgeMap = lazy(() => import('./KnowledgeMap').then(({ KnowledgeMap }) => ({ default: KnowledgeMap })));
@@ -96,7 +97,6 @@ function Workspace() {
           <span>{formatTicket(ticket.number)}</span><span>{ticket.title}</span>
         </NavLink>)}
       </nav>
-      <div className={styles.sideFooter}><span />{desktop ? 'Локальная библиотека' : 'Предпросмотр в браузере'}</div>
     </aside>
     <div className={styles.workArea}>
       <header className={styles.topbar}>
@@ -124,7 +124,7 @@ function Workspace() {
       <footer className={styles.statusBar} role="status">
         {error ? <><CircleAlert size={14} />{error}{!ready && <button type="button" onClick={() => void load()}>Повторить</button>}</>
           : <><CircleCheck size={14} />{!ready ? 'Открываем хранилище…' : pending ? 'Сохраняем…' : 'Данные сохранены локально'}</>}
-        <span>Discrete. 0.1.0</span>
+        <span>Discrete. {version}</span>
       </footer>
     </div>
     {search && <SearchDialog />}

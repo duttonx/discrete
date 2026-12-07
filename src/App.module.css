@@ -13,8 +13,6 @@
 .sideTicket { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 9px; border-radius: 7px; color: var(--muted); font-size: 11px; }
 .sideTicket > span:first-child { padding: 3px 4px; color: #c9b5f3; background: #2b2437; border-radius: 4px; font: 10px var(--mono); }
 .sideTicket[aria-current='page'] { background: #292431; color: var(--text); }
-.sideFooter { margin-top: auto; padding: 20px 21px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
-.sideFooter > span { width: 7px; height: 7px; border-radius: 50%; background: #88ccad; box-shadow: 0 0 9px #88ccad42; }
 .workArea { display: flex; flex-direction: column; min-width: 0; }
 .topbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 13px; min-height: 60px; padding: 0 27px; background: var(--background); border-bottom: 1px solid var(--line); }
 .iconButton { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); }
