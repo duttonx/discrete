@@ -1,0 +1,137 @@
+name: Build Arch and Debian packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build the Arch package
+        run: |
+          output="$RUNNER_TEMP/arch-package"
+          mkdir -p "$output"
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/repo:ro" \
+            --volume "$output:/out" \
+            archlinux:base-devel bash -euc '
+              pacman -Syu --noconfirm --needed nodejs npm rust webkit2gtk-4.1 \
+                openssl librsvg libappindicator xdotool
+              useradd --create-home builder
+              mkdir /build
+              cp -a /repo/. /build/
+              chown -R builder:builder /build
+              runuser -u builder -- bash -euc "
+                cd /build
+                npm ci
+                npm run tauri build -- --bundles pacman -- --locked
+                cd src-tauri/target/release/bundle/pacman
+                PKGEXT=.pkg.tar.zst makepkg --clean --noconfirm
+              "
+              packages=( /build/src-tauri/target/release/bundle/pacman/*.pkg.tar.zst )
+              test "${#packages[@]}" -eq 1
+              pacman -Qip "${packages[0]}"
+              cp -- "${packages[0]}" /out/
+            '
+
+      - name: Install and launch on clean Arch
+        run: |
+          docker run --rm \
+            --volume "$RUNNER_TEMP/arch-package:/packages:ro" \
+            --volume "$GITHUB_WORKSPACE/.github/scripts/smoke-linux.sh:/smoke.sh:ro" \
+            archlinux:base bash -euc '
+              pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth ttf-dejavu
+              pacman -U --noconfirm /packages/*.pkg.tar.zst
+              pacman -Q discrete-bin webkit2gtk-4.1
+              useradd --create-home smoke
+              runuser -u smoke -- env WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 bash /smoke.sh
+            '
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: discrete-arch-x86_64
+          path: ${{ runner.temp }}/arch-package/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 7
+
+  deb:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Build the Debian package
+        run: |
+          npm ci
+          npm run tauri build -- --bundles deb -- --locked
+          packages=( src-tauri/target/release/bundle/deb/*.deb )
+          test "${#packages[@]}" -eq 1
+          test "$(dpkg-deb -f "${packages[0]}" Architecture)" = amd64
+          dpkg-deb -f "${packages[0]}" Package Version Depends
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: discrete-deb-amd64
+          path: src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-deb:
+    needs: deb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04']
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: discrete-deb-amd64
+          path: ${{ runner.temp }}/deb-package
+
+      - name: Install and launch the Debian package
+        env:
+          TEST_IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm \
+            --volume "$RUNNER_TEMP/deb-package:/packages:ro" \
+            --volume "$GITHUB_WORKSPACE/.github/scripts/smoke-linux.sh:/smoke.sh:ro" \
+            "$TEST_IMAGE" bash -euc '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends xvfb xauth xdotool fonts-dejavu-core /packages/*.deb
+              dpkg-query -W discrete libwebkit2gtk-4.1-0
+              useradd --create-home smoke
+              runuser -u smoke -- env WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 bash /smoke.sh
+            '

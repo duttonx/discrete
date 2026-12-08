@@ -1,6 +1,16 @@
 {
   "bundle": {
     "targets": ["appimage"],
-    "icon": ["icons/icon.png"]
+    "icon": ["icons/icon.png"],
+    "license": "Apache-2.0",
+    "licenseFile": "../LICENSE",
+    "linux": {
+      "deb": {
+        "depends": ["libxdo3"]
+      },
+      "pacman": {
+        "depends": ["xdotool", "hicolor-icon-theme"]
+      }
+    }
   }
 }

@@ -12,7 +12,9 @@
 Скачайте файл для своей системы из [GitHub Releases](https://github.com/duttonx/discrete/releases/latest).
 
 - **Windows x64.** Запустите установщик `*-setup.exe`. После установки **Discrete** появится в меню «Пуск».
-- **Linux x86_64.** Сделайте файл `*.AppImage` исполняемым и запустите его.
+- **Arch Linux x86_64.** Установите скачанный пакет командой `sudo pacman -U ./discrete-bin-*.pkg.tar.zst`.
+- **Debian и Ubuntu x86_64.** Установите скачанный пакет командой `sudo apt install ./Discrete_*.deb`.
+- **AppImage для Linux x86_64.** Сделайте файл исполняемым и запустите его.
 
   ```sh
   chmod +x Discrete_*.AppImage
