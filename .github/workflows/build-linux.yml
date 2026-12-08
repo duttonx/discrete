@@ -1,0 +1,65 @@
+name: Build Linux AppImage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
+            librsvg2-dev libfuse2 xvfb xauth xdotool
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Build AppImage
+        run: |
+          npm ci
+          npm run tauri build -- --bundles appimage -- --locked
+
+      - name: Verify the AppImage opens on Linux
+        shell: bash
+        run: |
+          appimages=( "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/appimage/*.AppImage )
+          test "${#appimages[@]}" -eq 1
+          test -x "${appimages[0]}"
+          sha256sum "${appimages[0]}"
+          smoke_dir="$(mktemp -d)"
+          cd "$smoke_dir"
+          "${appimages[0]}" --appimage-extract >/dev/null
+          export XDG_DATA_HOME="$smoke_dir/data"
+          xvfb-run -a bash -euc '
+            ./squashfs-root/AppRun > app.log 2>&1 &
+            app_pid=$!
+            trap "kill $app_pid 2>/dev/null || true" EXIT
+            if ! timeout 30s xdotool search --sync --onlyvisible --name "^Discrete[.]"; then
+              cat app.log >&2
+              exit 1
+            fi
+            kill -0 "$app_pid"
+          '
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: discrete-linux-x86_64
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 7

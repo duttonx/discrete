@@ -7,6 +7,14 @@
 - Лекции в PDF со ссылками на нужные слайды.
 - Закладки, заметки и прогресс сохраняются локально. Приложение работает офлайн.
 
-## Установка на Windows
+## Установка
 
-Скачайте установщик для Windows x64 (`*-setup.exe`) и запустите его. После установки приложение открывается из меню «Пуск» по имени **Discrete**. [Скачать из GitHub Releases](https://github.com/duttonx/discrete/releases/latest)
+Скачайте файл для своей системы из [GitHub Releases](https://github.com/duttonx/discrete/releases/latest).
+
+- **Windows x64.** Запустите установщик `*-setup.exe`. После установки **Discrete** появится в меню «Пуск».
+- **Linux x86_64.** Сделайте файл `*.AppImage` исполняемым и запустите его.
+
+  ```sh
+  chmod +x Discrete_*.AppImage
+  ./Discrete_*.AppImage
+  ```
