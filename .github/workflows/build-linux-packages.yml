@@ -2,12 +2,18 @@ name: Build Arch and Debian packages
 
 on:
   workflow_dispatch:
+    inputs:
+      deb_build_run:
+        description: Successful build run ID to recheck its Debian package
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   arch:
+    if: inputs.deb_build_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -64,6 +70,7 @@ jobs:
           retention-days: 7
 
   deb:
+    if: inputs.deb_build_run == ''
     runs-on: ubuntu-22.04
     timeout-minutes: 30
 
@@ -103,8 +110,12 @@ jobs:
 
   verify-deb:
     needs: deb
+    if: ${{ !cancelled() && (needs.deb.result == 'success' || (needs.deb.result == 'skipped' && inputs.deb_build_run != '')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -119,6 +130,8 @@ jobs:
         with:
           name: discrete-deb-amd64
           path: ${{ runner.temp }}/deb-package
+          github-token: ${{ inputs.deb_build_run != '' && github.token || '' }}
+          run-id: ${{ inputs.deb_build_run || github.run_id }}
 
       - name: Install and launch the Debian package
         env:
@@ -130,8 +143,10 @@ jobs:
             "$TEST_IMAGE" bash -euc '
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
-              apt-get install -y --no-install-recommends xvfb xauth xdotool fonts-dejavu-core /packages/*.deb
+              apt-get install -y --no-install-recommends xvfb xauth xdotool fonts-dejavu-core \
+                dbus-daemon libgl1-mesa-dri /packages/*.deb
               dpkg-query -W discrete libwebkit2gtk-4.1-0
               useradd --create-home smoke
-              runuser -u smoke -- env WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 bash /smoke.sh
+              runuser -u smoke -- env GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 \
+                WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 dbus-run-session -- bash /smoke.sh
             '
