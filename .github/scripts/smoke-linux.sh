@@ -14,9 +14,14 @@ if grep -F 'not found' libraries.log; then
 fi
 
 xvfb-run -a -e "$workdir/xvfb.log" bash -euc '
+  wm_pid=
+  if command -v openbox >/dev/null; then
+    openbox > wm.log 2>&1 &
+    wm_pid=$!
+  fi
   /usr/bin/discrete > app.log 2>&1 &
   app_pid=$!
-  trap "kill $app_pid 2>/dev/null || true" EXIT
+  trap "kill $app_pid $wm_pid 2>/dev/null || true" EXIT
   for ((attempt=0; attempt<40; attempt++)); do
     if xdotool search --onlyvisible --name "^Discrete[.]" >/dev/null 2>&1 &&
        test -s "$XDG_DATA_HOME/local.discrete.study/study.sqlite3" &&
@@ -31,5 +36,6 @@ xvfb-run -a -e "$workdir/xvfb.log" bash -euc '
   exit 1
 ' || {
   cat "$workdir/xvfb.log" "$workdir/app.log" >&2
+  if test -f "$workdir/wm.log"; then cat "$workdir/wm.log" >&2; fi
   exit 1
 }

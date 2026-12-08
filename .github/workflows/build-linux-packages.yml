@@ -144,8 +144,9 @@ jobs:
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y --no-install-recommends xvfb xauth xdotool fonts-dejavu-core \
-                dbus-daemon libgl1-mesa-dri /packages/*.deb
+                dbus-daemon libgl1-mesa-dri openbox /packages/*.deb
               dpkg-query -W discrete libwebkit2gtk-4.1-0
+              install -d -m 1777 /tmp/.X11-unix
               useradd --create-home smoke
               runuser -u smoke -- env GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 \
                 WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 dbus-run-session -- bash /smoke.sh
