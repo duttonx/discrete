@@ -55,7 +55,7 @@ jobs:
             --volume "$RUNNER_TEMP/arch-package:/packages:ro" \
             --volume "$GITHUB_WORKSPACE/.github/scripts/smoke-linux.sh:/smoke.sh:ro" \
             archlinux:base bash -euc '
-              pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth ttf-dejavu
+              pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth xorg-xwininfo ttf-dejavu
               pacman -U --noconfirm /packages/*.pkg.tar.zst
               pacman -Q discrete-bin webkit2gtk-4.1
               useradd --create-home smoke
@@ -143,7 +143,7 @@ jobs:
             "$TEST_IMAGE" bash -euc '
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
-              apt-get install -y --no-install-recommends xvfb xauth xdotool fonts-dejavu-core \
+              apt-get install -y --no-install-recommends xvfb xauth xdotool x11-utils fonts-dejavu-core \
                 dbus-daemon libgl1-mesa-dri openbox /packages/*.deb
               dpkg-query -W discrete libwebkit2gtk-4.1-0
               install -d -m 1777 /tmp/.X11-unix

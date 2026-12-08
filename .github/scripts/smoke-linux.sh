@@ -23,15 +23,25 @@ xvfb-run -a -e "$workdir/xvfb.log" bash -euc '
   app_pid=$!
   trap "kill $app_pid $wm_pid 2>/dev/null || true" EXIT
   for ((attempt=0; attempt<40; attempt++)); do
-    if xdotool search --onlyvisible --name "^Discrete[.]" >/dev/null 2>&1 &&
-       test -s "$XDG_DATA_HOME/local.discrete.study/study.sqlite3" &&
-       kill -0 "$app_pid" 2>/dev/null; then
-      exit 0
-    fi
     kill -0 "$app_pid" 2>/dev/null || break
+    if test -s "$XDG_DATA_HOME/local.discrete.study/study.sqlite3"; then
+      windows="$(xdotool search --name ".*" 2>/dev/null || true)"
+      for window in $windows; do
+        title="$(xdotool getwindowname "$window" 2>/dev/null)" || continue
+        case "$title" in
+          Discrete.*)
+            if LC_ALL=C xwininfo -id "$window" 2>/dev/null | grep -Fq "Map State: IsViewable"; then
+              printf "%s\n" "$title"
+              exit 0
+            fi ;;
+        esac
+      done
+    fi
     sleep 0.5
   done
-  xdotool search --name ".*" getwindowname %@ >&2 || true
+  for window in $(xdotool search --name ".*" 2>/dev/null); do
+    LC_ALL=C xwininfo -id "$window" >&2 || true
+  done
   find "$XDG_DATA_HOME" -maxdepth 3 -type f >&2 || true
   exit 1
 ' || {
