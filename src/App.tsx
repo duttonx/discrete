@@ -1,4 +1,5 @@
-import { ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleCheck, FileText, FlaskConical, LayoutGrid, Network, PanelLeft, Search, Settings as SettingsIcon } from 'lucide-react';
+import { Practice } from './Practice';
+import { Layers, ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleCheck, FileText, FlaskConical, LayoutGrid, Network, PanelLeft, Search, Settings as SettingsIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { version } from '../package.json';
@@ -20,6 +21,7 @@ const navigation = [
   { path: '/lectures', label: 'Лекции', icon: FileText },
   { path: '/graph', label: 'Карта знаний', icon: Network },
   { path: '/bookmarks', label: 'Избранное', icon: Bookmark },
+  { path: '/practice', label: 'Самопроверка', icon: Layers },
   { path: '/exam', label: 'Режим экзамена', icon: FlaskConical },
 ];
 
@@ -211,6 +213,7 @@ function Workspace() {
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/graph" element={<Suspense fallback={<p className={styles.page}>Открываем карту знаний…</p>}><KnowledgeMap /></Suspense>} />
           <Route path="/bookmarks" element={<Bookmarks />} />
+          <Route path="/practice" element={<Practice />} />
           <Route path="/exam" element={<Exam />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

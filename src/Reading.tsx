@@ -1,3 +1,4 @@
+import { Checklist, Walkthrough, priority } from './Practice';
 import { ArrowLeft, ArrowRight, BookOpen, Bookmark, ChevronRight, ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -58,14 +59,14 @@ function ReadingSection({ topic, section }: { topic: Topic; section: Topic['sect
   if (section.id === 'proof') {
     return <section id={section.id} className={styles.proof}>
       <details data-find-proof onToggle={(event) => setProofOpen(event.currentTarget.open)}>
-        <summary><ChevronRight size={17} /><strong data-find-content>{section.title}</strong></summary>
+        <summary><ChevronRight size={17} /><strong data-find-content>{section.title} · {priority(topic, section)}</strong></summary>
         {proofOpen && <MathText>{section.body}</MathText>}
       </details>
       <div className={styles.proofBookmark}>{bookmark}</div>
     </section>;
   }
   return <section id={section.id} className={styles.readingSection}>
-    <div><h2 data-find-content>{section.title}</h2>{bookmark}</div>
+    <div><h2 data-find-content>{section.title}</h2><small className={styles.tag}>{priority(topic, section)}</small>{bookmark}</div>
     <MathText>{section.body}</MathText>
   </section>;
 }
@@ -98,7 +99,7 @@ function Reader({ topic }: { topic: Topic }) {
     <div className={styles.pageHeading}>
       <p className={styles.topicCategory}>{topic.category}</p>
       <h1 data-find-content>{topic.title}</h1>
-      <p data-find-content>{topic.summary}</p>
+      <p data-find-content><strong>Интуиция</strong> · {topic.summary}</p>
     </div>
     <div className={styles.readingLayout}>
       <article>
@@ -107,6 +108,7 @@ function Reader({ topic }: { topic: Topic }) {
             <button type="button" aria-pressed={!oral} onClick={() => setOral(false)}>Подробно</button>
             <button type="button" aria-pressed={oral} onClick={() => setOral(true)}>Устный ответ</button>
           </div>
+          <Link className={styles.secondary} to={'/practice?id=' + topic.id + (from ? '&q=' + from.number + '.' + (from.questions.indexOf(topic.id)+1) : '')}>Самопроверка</Link>
           <label className={styles.progressLabel}>Статус
             <select value={topicState?.status ?? 0} disabled={!ready || pending > 0}
               onChange={(event) => void save({ type: 'status', topicId: studyId, status: Number(event.target.value) as Status })}>
@@ -114,8 +116,11 @@ function Reader({ topic }: { topic: Topic }) {
             </select>
           </label>
         </div>
+        {!oral && <p className={styles.task}><strong>Что требуется в билете</strong><br />{from ? from.questionTitles[from.questions.indexOf(topic.id)] : topic.question ?? topic.title}</p>}
         {topic.sections.filter(({ id }) => oral === (id === 'oral')).map((section) =>
           <ReadingSection key={section.id} topic={topic} section={section} />)}
+        {!oral && <Walkthrough id={studyId} />}
+        <Checklist topic={topic} />
         {ready && <Note topicId={studyId} existing={topicState?.note ?? ''} />}
       </article>
       <aside className={styles.sourcePanel}>

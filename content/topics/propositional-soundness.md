@@ -65,20 +65,20 @@ $$
 
 | Правило                             | Формальная запись                                                                                                    |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Введение конъюнкции                 | $\dfrac{\Gamma\vdash\varphi\quad\Gamma\vdash\psi}{\Gamma\vdash(\varphi\land\psi)}$                               |
-| Устранение конъюнкции               | $\dfrac{\Gamma\vdash(\varphi\land\psi)}{\Gamma\vdash\varphi}$                                                    |
-| Устранение конъюнкции               | $\dfrac{\Gamma\vdash(\varphi\land\psi)}{\Gamma\vdash\psi}$                                                       |
-| Введение дизъюнкции                 | $\dfrac{\Gamma\vdash\varphi}{\Gamma\vdash(\varphi\lor\psi)}$                                                     |
-| Введение дизъюнкции                 | $\dfrac{\Gamma\vdash\psi}{\Gamma\vdash(\varphi\lor\psi)}$                                                        |
-| Устранение дизъюнкции               | $\dfrac{\Gamma,\varphi\vdash\chi\quad\Gamma,\psi\vdash\chi\quad\Gamma\vdash(\varphi\lor\psi)}{\Gamma\vdash\chi}$ |
-| Введение импликации                 | $\dfrac{\Gamma,\varphi\vdash\psi}{\Gamma\vdash(\varphi\to\psi)}$                                                 |
-| Устранение импликации               | $\dfrac{\Gamma\vdash\varphi\quad\Gamma\vdash(\varphi\to\psi)}{\Gamma\vdash\psi}$                                 |
-| Введение отрицания                  | $\dfrac{\Gamma,\varphi\vdash\bot}{\Gamma\vdash\neg\varphi}$                                                      |
-| Устранение отрицания (классическое) | $\dfrac{\Gamma,\neg\varphi\vdash\bot}{\Gamma\vdash\varphi}$                                                      |
-| Введение противоречия               | $\dfrac{\Gamma\vdash\varphi\quad\Gamma\vdash\neg\varphi}{\Gamma\vdash\bot}$                                      |
-| Устранение противоречия             | $\dfrac{\Gamma\vdash\bot}{\Gamma\vdash\varphi}$                                                                  |
-| Усиление                            | $\dfrac{\Gamma\vdash\varphi}{\Gamma,\psi\vdash\varphi}$                                                          |
-| Перестановка                        | $\dfrac{\Gamma_1,\varphi,\psi,\Gamma_2\vdash\chi}{\Gamma_1,\psi,\varphi,\Gamma_2\vdash\chi}$                     |
+| 1. Введение конъюнкции                 | $\dfrac{\Gamma\vdash\varphi\quad\Gamma\vdash\psi}{\Gamma\vdash(\varphi\land\psi)}$                               |
+| 2. Устранение конъюнкции               | $\dfrac{\Gamma\vdash(\varphi\land\psi)}{\Gamma\vdash\varphi}$                                                    |
+| 3. Устранение конъюнкции               | $\dfrac{\Gamma\vdash(\varphi\land\psi)}{\Gamma\vdash\psi}$                                                       |
+| 4. Введение дизъюнкции                 | $\dfrac{\Gamma\vdash\varphi}{\Gamma\vdash(\varphi\lor\psi)}$                                                     |
+| 5. Введение дизъюнкции                 | $\dfrac{\Gamma\vdash\psi}{\Gamma\vdash(\varphi\lor\psi)}$                                                        |
+| 6. Устранение дизъюнкции               | $\dfrac{\Gamma,\varphi\vdash\chi\quad\Gamma,\psi\vdash\chi\quad\Gamma\vdash(\varphi\lor\psi)}{\Gamma\vdash\chi}$ |
+| 7. Введение отрицания                  | $\dfrac{\Gamma,\varphi\vdash\bot}{\Gamma\vdash\neg\varphi}$                                                      |
+| 8. Устранение отрицания (классическое) | $\dfrac{\Gamma,\neg\varphi\vdash\bot}{\Gamma\vdash\varphi}$                                                      |
+| 9. Устранение импликации               | $\dfrac{\Gamma\vdash\varphi\quad\Gamma\vdash(\varphi\to\psi)}{\Gamma\vdash\psi}$                                 |
+| 10. Введение импликации                 | $\dfrac{\Gamma,\varphi\vdash\psi}{\Gamma\vdash(\varphi\to\psi)}$                                                 |
+| 11. Введение противоречия               | $\dfrac{\Gamma\vdash\varphi\quad\Gamma\vdash\neg\varphi}{\Gamma\vdash\bot}$                                      |
+| 12. Устранение противоречия             | $\dfrac{\Gamma\vdash\bot}{\Gamma\vdash\varphi}$                                                                  |
+| 13. Усиление                            | $\dfrac{\Gamma\vdash\varphi}{\Gamma,\psi\vdash\varphi}$                                                          |
+| 14. Перестановка                        | $\dfrac{\Gamma_1,\varphi,\psi,\Gamma_2\vdash\chi}{\Gamma_1,\psi,\varphi,\Gamma_2\vdash\chi}$                     |
 
 ## Теорема (о корректности) {#section-4}
 

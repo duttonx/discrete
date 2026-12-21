@@ -1,3 +1,4 @@
+import { Dashboard, Timer, Checklist } from './Practice';
 import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, CheckCircle2, Dices, MoveUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -54,6 +55,7 @@ export function Overview() {
       </div>
     </section>
 
+    <Dashboard />
     <div className={styles.overviewGrid}>
       <section>
         <div className={styles.sectionHeader}>
@@ -132,6 +134,7 @@ export function Exam() {
       {ticket && <button type="button" className={styles.secondary} aria-expanded={revealed} aria-controls="exam-questions"
         onClick={() => setRevealed(!revealed)}>{revealed ? 'Скрыть ответы' : 'Показать ответы'}</button>}
     </div>
+    <Timer key={ticket?.number} active={!!ticket && !revealed} />
     {ticket && <div className={styles.examQuestions}>
       <h2>Билет №{ticket.number}</h2>
       <ol id="exam-questions">{ticket.questions.map((id, index) => {
@@ -144,6 +147,7 @@ export function Exam() {
                 <h4>{section.title}</h4>
                 <MathText>{section.body}</MathText>
               </section>)}
+            <Checklist topic={topic} />
             <p className={styles.examSource}>{topic.source}</p>
             <LectureReferences topic={topic} />
           </div>}

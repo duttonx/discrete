@@ -5,7 +5,7 @@ question: "Матрица смежности (инцидентности) гра
 category: "Отношения и порядки"
 source: "лекция 4, слайды 7–8. Конспект НГУ, билет 13, вопрос 1 · билет со с. 77."
 summary: "В матрице смежности обе координаты соответствуют вершинам и отмечают наличие ребра."
-relations: [{"target":"binary-relations","type":"prerequisite"}]
+relations: [{"target":"transitive-closure","type":"related"},{"target":"binary-relations","type":"prerequisite"}]
 ---
 ## Основной ответ {#overview}
 

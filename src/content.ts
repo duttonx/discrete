@@ -1,5 +1,7 @@
 import MiniSearch from 'minisearch';
 import { parse } from 'yaml';
+import examples from '../content/review.json';
+import questions from '../content/questions.json';
 import ticketData from '../content/tickets.json';
 
 type RelationType = 'prerequisite' | 'uses' | 'generalizes' | 'special_case' | 'related';
@@ -43,6 +45,36 @@ export const topics = answers.filter(({ canonicalId }) => !canonicalId);
 export const tickets = ticketData;
 export type Ticket = (typeof tickets)[number];
 export const firstTopic = topicsById.get(tickets[0].questions[0])!;
+export const prompts = new Map<string, string>();
+for (const ticket of tickets) {
+  ticket.questions.forEach((id, i) => {
+    const key = (ticket.number + '.' + (i + 1)) as keyof typeof questions;
+    if (!questions[key]) throw new Error('Нет контрольного вопроса ' + key);
+    prompts.set(id, questions[key]);
+  });
+}
+
+for (const topic of answers) {
+  const parent = topicsById.get(topic.canonicalId ?? topic.id);
+  if (!parent) throw new Error('Нет основной темы ' + topic.id);
+  for (const section of topic.sections) {
+    if (!section.body.startsWith('@canonical:')) continue;
+    const key = section.body.slice('@canonical:'.length);
+    const original = parent.sections.find(s => s.id === key);
+    if (!original) throw new Error('Нет раздела ' + parent.id + '/' + key);
+    section.body = original.body;
+  }
+  const review = examples[parent.id as keyof typeof examples];
+  if (!review) throw new Error('Нет примера ' + topic.id);
+  const position = topic.sections.findIndex(s => s.id === 'oral');
+  topic.sections.splice(position, 0,
+    { id: 'example-review', title: 'Разобранный пример', body: review.example },
+    { id: 'pitfall', title: 'Типичные ошибки', body: review.mistake });
+  if (parent.id === 'propositional-completeness') {
+    const plan = topic.sections.splice(position, 1)[0];
+    topic.sections.unshift({ ...plan, title: 'Идея доказательства' });
+  }
+}
 export const categories = [...new Set(topics.map((topic) => topic.category))].sort((a, b) => b.localeCompare(a, 'ru'));
 
 for (const topic of answers) {

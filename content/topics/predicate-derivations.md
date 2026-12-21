@@ -79,16 +79,22 @@ $$
 \frac{\Gamma\vdash\varphi\qquad \Gamma\vdash(\varphi\to\psi)} {\Gamma\vdash\psi}.
 $$
 
-Введение квантора всеобщности:
+### Четыре правила для кванторов
 
 $$
-\frac{\Gamma\vdash\varphi} {\Gamma\vdash\forall x\varphi}, \qquad x\notin FV(\Gamma).
+\dfrac{\Gamma\vdash A}{\Gamma\vdash\forall x A}\ (x\notin FV(\Gamma))
+\qquad \dfrac{\Gamma,A[x:=t]\vdash B}{\Gamma,\forall x A\vdash B}
 $$
 
-Введение квантора существования:
+$$
+\dfrac{\Gamma\vdash A[x:=t]}{\Gamma\vdash\exists x A}
+\qquad \dfrac{\Gamma,A\vdash B}{\Gamma,\exists x A\vdash B}\ (x\notin FV(\Gamma,B))
+$$
+
+Терм t свободен для подстановки вместо x в A, то есть его свободные переменные не связываются при замене. При необходимости переименуй связанные переменные. Возьмём t равным свежей переменной.
 
 $$
-\frac{\Gamma\vdash(\varphi)^x_t} {\Gamma\vdash\exists x\varphi}.
+\dfrac{\dfrac{P(t)\vdash P(t)}{\forall x P(x)\vdash P(t)}}{\forall x P(x)\vdash\exists x P(x)}
 $$
 
 ## Линейное доказательство {#section-5}

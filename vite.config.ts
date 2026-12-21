@@ -9,7 +9,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('/content/topics/') && id.endsWith('.md?raw')) return 'course-content';
+          if (id.includes('/content/') && (id.endsWith('.md?raw') || id.endsWith('.json'))) return 'course-content';
         },
       },
     },
