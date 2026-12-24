@@ -3,7 +3,7 @@ id: "propositional-soundness"
 title: "Корректность логики высказываний"
 question: "Теорема о корректности для логики высказываний."
 category: "Логика высказываний"
-source: "Конспект НГУ, билет 3, вопрос 3 · билет со с. 19."
+source: "Лекция 10, слайды 20–23. Конспект НГУ, билет 3, вопрос 3 · билет со с. 19."
 summary: "Если секвенция выводима, она семантически истинна."
 relations: [{"target":"propositional-formulas","type":"prerequisite"},{"target":"propositional-derivations","type":"prerequisite"}]
 ---

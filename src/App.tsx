@@ -1,5 +1,6 @@
 import { Practice } from './Practice';
-import { Layers, ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleCheck, FileText, FlaskConical, LayoutGrid, Network, PanelLeft, Search, Settings as SettingsIcon } from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
+import { Layers, ArrowUpRight, BookOpen, Bookmark, ChevronRight, CircleAlert, CircleCheck, FileText, FlaskConical, LayoutGrid, Network, PanelLeft, Search, Settings as SettingsIcon, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { version } from '../package.json';
@@ -10,7 +11,7 @@ import { LectureCatalog, LectureViewer } from './Lectures';
 import { readPreferences, shortcutFor, shortcutLabel, shortcuts } from './preferences';
 import { TicketPage, TopicPage } from './Reading';
 import { Settings } from './Settings';
-import { useStudy } from './study';
+import { desktop, useStudy } from './study';
 import styles from './App.module.css';
 
 const KnowledgeMap = lazy(() => import('./KnowledgeMap').then(({ KnowledgeMap }) => ({ default: KnowledgeMap })));
@@ -76,7 +77,33 @@ function SearchDialog({ close, dismissKey }: { close: () => void; dismissKey: st
 }
 
 export function App() {
-  return <LectureViewer><Workspace /></LectureViewer>;
+  return <LectureViewer><Workspace />{desktop && <UpdateNotice />}</LectureViewer>;
+}
+
+function UpdateNotice() {
+  const [latest, setLatest] = useState<string | null>(null);
+  const [openFailed, setOpenFailed] = useState(false);
+
+  useEffect(() => {
+    void invoke<string | null>('check_update').then(setLatest).catch((error) => {
+      console.warn('Не удалось проверить обновления Discrete', error);
+    });
+  }, []);
+
+  if (!latest) return null;
+  return <aside className={styles.updateNotice} role="status">
+    <div>
+      <strong>Доступна версия Discrete {latest}</strong>
+      {openFailed
+        ? <p>Откройте github.com/duttonx/discrete/releases/latest в браузере.</p>
+        : <button className={styles.primary} onClick={() => {
+            void invoke('open_release').catch(() => setOpenFailed(true));
+          }}>Открыть релиз на GitHub</button>}
+    </div>
+    <button className={styles.iconButton} aria-label="Закрыть уведомление" onClick={() => setLatest(null)}>
+      <X size={17} />
+    </button>
+  </aside>;
 }
 
 function Workspace() {

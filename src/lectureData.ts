@@ -13,6 +13,8 @@ export const lectures = [
   { id: 'lecture-8', number: 8, title: 'λ-исчисление', language: 'Русский' },
   { id: 'lecture-8-en', number: 8, title: 'Lambda Calculus', language: 'Английский' },
   lectureNine,
+  { id: 'lecture-10', number: 10, title: 'Soundness and Completeness of Propositional Calculus', language: 'Английский' },
+  { id: 'lecture-11', number: 11, title: 'Structures of Signature σ', language: 'Английский' },
 ] as const;
 
 export type Lecture = (typeof lectures)[number];
@@ -41,12 +43,12 @@ export function lectureFromHref(href?: string) {
 
 export function referencesFor({ id, source }: Pick<Topic, 'id' | 'source'>): Reference[] {
   const references: Reference[] = [];
-  const lectureNumber = /Lambda Calculus/i.test(source) ? 8 : Number(source.match(/лекци[яи]\s+(\d+)/i)?.[1]);
-  const slides = source.match(/слайд[ыа]?\s+([\d–—,\s-]*\d)/i);
-  const startPage = slides ? Number(slides[1].match(/^\d+/)?.[0]) : undefined;
-  const location = slides?.[0].trim();
-  for (const lecture of lectures.filter(({ number }) => number === lectureNumber)) {
-    references.push({ lecture, startPage, location });
+  const pattern = /(?:Lambda Calculus|лекци[яи]\s+(\d+))(?:[,\s(]+(слайд[ыа]?\s+(\d+)(?:[–—-]\d+)?(?:,\s*\d+(?:[–—-]\d+)?)*))?/gi;
+  for (const [, number, location, page] of source.matchAll(pattern)) {
+    const lectureNumber = number ? Number(number) : 8;
+    for (const lecture of lectures.filter(({ number }) => number === lectureNumber)) {
+      references.push({ lecture, startPage: page ? Number(page) : undefined, location });
+    }
   }
   const additional = lectureNineSections[id];
   if (additional) {

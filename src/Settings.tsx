@@ -1,7 +1,8 @@
+import { invoke } from '@tauri-apps/api/core';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { defaultBindings, readingSizes, shortcutFor, shortcutLabel, shortcuts, type Preferences, type Shortcut } from './preferences';
-import { useStudy, type Bookmark, type StudyBackup, type TopicState } from './study';
+import { desktop, useStudy, type Bookmark, type StudyBackup, type TopicState } from './study';
 import styles from './App.module.css';
 
 type SettingsProps = { preferences: Preferences; close: () => void };
@@ -34,9 +35,22 @@ function BackupSettings() {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  function exportBackup() {
+  async function exportBackup() {
+    setMessage('');
     const { topics, bookmarks } = useStudy.getState().data;
     const json = JSON.stringify({ format: 'discrete-study', version: 1, topics, bookmarks }, null, 2);
+    if (desktop) {
+      setBusy(true);
+      try {
+        const path = await invoke<string | null>('save_backup', { json });
+        if (path) setMessage('Копия сохранена в ' + path);
+      } catch {
+        setMessage('Не удалось сохранить копию. Проверьте права на запись или выберите другую папку.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;

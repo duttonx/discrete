@@ -3,7 +3,7 @@ id: "homomorphism-theorem"
 title: "Ядро и теорема о гомоморфизме"
 question: "Ядро гомоморфизма, теорема о гомоморфизме алгебр."
 category: "Структуры"
-source: "Конспект НГУ, билет 9, вопрос 3 · билет со с. 53."
+source: "Лекция 11, слайды 18–21. Конспект НГУ, билет 9, вопрос 3 · билет со с. 53."
 summary: "Ядро отождествляет элементы с одинаковыми образами."
 relations: [{"target":"structure-homomorphisms","type":"prerequisite"},{"target":"quotient-structure","type":"prerequisite"}]
 ---

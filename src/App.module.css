@@ -207,7 +207,25 @@
 .settingsSection { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 14px; font-size: 13px; }
 .settingsSection h3 { margin: 0 0 6px; font-size: 15px; }
 .settingsSection p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
-.settingsSection p[role='status'] { margin: 12px 0 0; }
+.settingsSection p[role='status'] { margin: 12px 0 0; overflow-wrap: anywhere; }
+.updateNotice {
+  position: fixed;
+  right: 20px;
+  bottom: 46px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: min(390px, calc(100vw - 40px));
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px #0006;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.updateNotice strong { display: block; margin: 6px 0 14px; }
 .settingsRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 43px; }
 .settingsRow select { width: min(52%, 226px); margin: 0; }
 .settingsActions { display: flex; flex-wrap: wrap; gap: 8px; }

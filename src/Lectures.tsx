@@ -56,7 +56,7 @@ export function LectureLink({ lecture, href = lectureHref(lecture), children }: 
 export function LectureReferences({ topic }: { topic: Topic }) {
   const refs = referencesFor(topic);
   return refs.length ? <ul className={styles.lectureReferences} aria-label="Лекции к вопросу">
-    {refs.map(({ lecture, startPage, location }) => <li key={lecture.id}>
+    {refs.map(({ lecture, startPage, location }) => <li key={lectureHref(lecture, startPage)}>
       <LectureLink lecture={lecture} href={lectureHref(lecture, startPage)}>
         <FileText size={14} />
         <span>

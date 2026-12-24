@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod study;
+mod desktop;
 
 use std::fs;
 use tauri::Manager;
@@ -35,7 +36,13 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![study::read_study, study::update_study])
+        .invoke_handler(tauri::generate_handler![
+            study::read_study,
+            study::update_study,
+            desktop::check_update,
+            desktop::open_release,
+            desktop::save_backup,
+        ])
         .run(tauri::generate_context!())
         .expect("failed to run Discrete");
 }
