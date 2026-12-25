@@ -13,10 +13,15 @@ export function Walkthrough({ id }: { id: string }) {
   if (id === 'church-arithmetic') return <section className={styles.practice}>
     <h2>Числа Чёрча по шагам</h2>
     <p>Открой переходы по очереди. В каждом раскрывается определение или выполняется несколько β-сокращений.</p>
-    {reductions.map(([name, start, ...steps]) => <div key={name}>
+    {reductions.map(([name, start, ...steps]) => {
+      const content = <div key={name}>
       <strong>{name}</strong><MathText>{'$' + start + '$'}</MathText>
       {steps.map((s, i) => <details key={s}><summary>Шаг {i+1}</summary><MathText>{'$\\Rightarrow ' + s + '$'}</MathText></details>)}
-    </div>)}
+    </div>;
+      return name.includes('дополнительно')
+        ? <details key={name}><summary>Дополнительный материал · возведение в степень</summary>{content}</details>
+        : content;
+    })}
   </section>;
   if (id !== 'turing-machines') return null;
   const done = step === 4;

@@ -142,7 +142,7 @@ export function Exam() {
         return <li key={id}>
           <h3 data-find-content>{ticket.questionTitles[index]}</h3>
           {revealed && <div className={styles.examAnswer}>
-            {topic.sections.filter(({ id: sectionId }) => sectionId !== 'oral').map((section) =>
+            {topic.sections.filter(({ id: sectionId, optional }) => !optional && sectionId !== 'oral').map((section) =>
               <section key={section.id}>
                 <h4>{section.title}</h4>
                 <MathText>{section.body}</MathText>

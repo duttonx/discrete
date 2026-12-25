@@ -15,7 +15,7 @@ export type Topic = {
   source: string;
   summary: string;
   relations: { target: string; type: RelationType }[];
-  sections: { id: string; title: string; body: string }[];
+  sections: { optional?: boolean; id: string; title: string; body: string }[];
 };
 
 function loadTopic(path: string, markdown: string): Topic {
@@ -27,7 +27,8 @@ function loadTopic(path: string, markdown: string): Topic {
   const headings = [...body.matchAll(/^## (.+?) \{#([a-z0-9-]+)\}$/gm)];
   const sections = headings.map((heading, index) => ({
     id: heading[2],
-    title: heading[1],
+    optional: heading[1].startsWith('Дополнительно · '),
+    title: heading[1].replace(/^Дополнительно · /, ''),
     body: body.slice(heading.index + heading[0].length, headings[index + 1]?.index).trim(),
   }));
   if (!metadata.id || !metadata.title || !metadata.category || !metadata.source || !metadata.summary ||

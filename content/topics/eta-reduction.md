@@ -39,7 +39,7 @@ $$
 | -------- | ---------------------------------------------------- | -------------------------------- |
 | α        | $\lambda x.t\Rightarrow_\alpha\lambda y.t[x=y]$ | Переименование                   |
 | β        | $(\lambda x.t)s\Rightarrow_\beta t[x=s]$        | Подстановка аргумента            |
-| η        | $\lambda x.fx\Rightarrow_\eta f$                | Устранение избыточной абстракции |
+| η        | $\lambda x.fx\Rightarrow_\eta f$                | Условие $x\notin FV(f)$ |
 
 ## Устный ответ {#oral}
 

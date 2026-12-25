@@ -27,7 +27,6 @@ type Reference = {
 const lectureNineSections: Partial<Record<string, [number, string]>> = {
   'propositional-soundness': [3, 'Аксиомы и правила вывода'],
   'propositional-completeness': [13, 'Закон исключённого третьего'],
-  'propositional-derivations': [4, 'Линейный вывод и деревья'],
   'propositional-replacement': [16, 'Лемма и теорема о подстановке'],
   'syntactic-equivalence': [5, 'Выводимые секвенции'],
 };

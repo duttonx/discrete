@@ -35,13 +35,13 @@ function grade(id: string, ok: boolean) {
 export function priority(topic: Topic, section: Topic['sections'][number]) {
   if ((topic.id === 'predicate-completeness' && section.title.includes('существовании модели')) ||
       (topic.id === 'lambda-normal-forms' && section.title.includes('Россера'))) return 'Без доказательства';
-  if (/Дополнительно|Связь с другими|Алгоритм Флойда/.test(section.title)) return 'Дополнительно';
+  if (section.optional) return 'Дополнительно';
   if (/Пример|Идея |Вспомогательная|по шагам|ошибки|Разобранный|Как строить/.test(section.title)) return 'Для понимания';
   return 'Обязательно';
 }
 
 function cards(topic: Topic) {
-  return topic.sections.filter(s => s.id !== 'oral' && s.body.replace(/\*[^*]+\*/g, '').trim().length > 8);
+  return topic.sections.filter(s => !s.optional && s.id !== 'oral' && s.body.replace(/\*[^*]+\*/g, '').trim().length > 8);
 }
 
 export function Checklist({ topic }: { topic: Topic }) {

@@ -305,3 +305,13 @@
 .practice [aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 .practice button[data-correct=true] { border-color: #53c497; }
 .practice button[data-correct=false] { border-color: #df7878; }
+
+.supplement {
+  margin: 24px 0;
+  border-block: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.supplement > summary {
+  padding: 18px 0;
+  cursor: pointer;
+  font-weight: 600;
+}

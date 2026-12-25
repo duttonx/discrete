@@ -81,6 +81,7 @@ function Reader({ topic }: { topic: Topic }) {
   const path = topicPath(topic.id);
   const from = tickets.find((ticket) => String(ticket.number) === params.get('ticket') && ticket.questions.includes(topic.id));
   const relatedTickets = ticketsForTopic(topic.id);
+  const optional = topic.sections.filter(s => s.optional);
 
   useEffect(() => {
     if (ready && useStudy.getState().data.lastPath !== path) void save({ type: 'lastPath', path });
@@ -89,6 +90,8 @@ function Reader({ topic }: { topic: Topic }) {
   useEffect(() => {
     if (!highlighted) return;
     const section = document.getElementById(highlighted);
+    const group = section?.closest('details');
+    if (group) group.open = true;
     const details = section?.querySelector('details');
     if (details) details.open = true;
     section?.scrollIntoView({ block: 'start' });
@@ -117,9 +120,13 @@ function Reader({ topic }: { topic: Topic }) {
           </label>
         </div>
         {!oral && <p className={styles.task}><strong>Что требуется в билете</strong><br />{from ? from.questionTitles[from.questions.indexOf(topic.id)] : topic.question ?? topic.title}</p>}
-        {topic.sections.filter(({ id }) => oral === (id === 'oral')).map((section) =>
+        {topic.sections.filter(({ id, optional }) => !optional && oral === (id === 'oral')).map((section) =>
           <ReadingSection key={section.id} topic={topic} section={section} />)}
         {!oral && <Walkthrough id={studyId} />}
+        {!oral && optional.length > 0 && <details className={styles.supplement} data-find-proof>
+          <summary data-find-content>Дополнительный материал · {optional.length}</summary>
+          {optional.map(section => <ReadingSection key={section.id} topic={topic} section={section} />)}
+        </details>}
         <Checklist topic={topic} />
         {ready && <Note topicId={studyId} existing={topicState?.note ?? ''} />}
       </article>
