@@ -119,22 +119,36 @@ export function Bookmarks() {
 }
 
 export function Exam() {
-  const [ticket, setTicket] = useState<Ticket>();
+  const data = useStudy(state => state.data);
+  const [readyOnly, setReadyOnly] = useState(false);
+  const ready = tickets.filter(t => t.questions.every(id => statusOf(data, primaryTopicId(id)) === 3));
+  const available = readyOnly ? ready : tickets;
+  const [drawn, setTicket] = useState<Ticket>();
+  const [round, setRound] = useState(0);
+  const ticket = available.find(t => t === drawn);
   const [revealed, setRevealed] = useState(false);
   function draw() {
-    const otherTickets = tickets.filter(({ number }) => number !== ticket?.number);
-    const pool = otherTickets.length ? otherTickets : tickets;
+    const otherTickets = available.filter(t => t !== ticket);
+    const pool = otherTickets.length ? otherTickets : available;
     setTicket(pool[Math.floor(Math.random() * pool.length)]);
+    setRound(n => n + 1);
     setRevealed(false);
   }
   return <div className={styles.page}>
     <div className={styles.pageHeading}><h1>Режим экзамена</h1><p>Вытяни билет, ответь вслух и сверься с полным разбором.</p></div>
+    <div className={styles.practice}>
+      <label><input type="checkbox" checked={readyOnly} onChange={e => {
+        setReadyOnly(e.target.checked);
+        if (ticket && !ready.includes(ticket)) setTicket(undefined);
+      }} />Только билеты, где все 3 вопроса отмечены «Готов ответить» · {ready.length} из {tickets.length}</label>
+      {!available.length && <small role="status">Готовых билетов пока нет. <Link to="/practice">Перейти к самопроверке →</Link></small>}
+    </div>
     <div className={styles.actions}>
-      <button type="button" className={styles.primary} onClick={draw}><Dices size={17} />{ticket ? 'Вытянуть другой билет' : 'Вытянуть билет'}</button>
+      <button type="button" className={styles.primary} disabled={!available.length} onClick={draw}><Dices size={17} />{ticket ? available.length === 1 ? 'Повторить билет' : 'Вытянуть другой билет' : 'Вытянуть билет'}</button>
       {ticket && <button type="button" className={styles.secondary} aria-expanded={revealed} aria-controls="exam-questions"
         onClick={() => setRevealed(!revealed)}>{revealed ? 'Скрыть ответы' : 'Показать ответы'}</button>}
     </div>
-    <Timer key={ticket?.number} active={!!ticket && !revealed} />
+    <Timer key={round} active={!!ticket && !revealed} />
     {ticket && <div className={styles.examQuestions}>
       <h2>Билет №{ticket.number}</h2>
       <ol id="exam-questions">{ticket.questions.map((id, index) => {

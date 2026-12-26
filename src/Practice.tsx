@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { primaryTopicId, prompts, tickets, topicsById, topicPath, type Topic } from './content';
 import { MathText } from './MathText';
 import { drills } from './drills';
+import { statuses, statusOf, useStudy } from './study';
 import reference from '../content/reference.md?raw';
 import extra from '../content/extra.md?raw';
 import styles from './App.module.css';
@@ -121,19 +122,44 @@ export function Timer({ active }: { active: boolean }) {
   </div>;
 }
 
-const entries = tickets.flatMap(t => t.questions.map((id,i) => ({ id, label: t.number + '.' + (i+1) })));
+const allEntries = tickets.flatMap(t => t.questions.map((id,i) => ({ id, label: t.number + '.' + (i+1) })));
 const modes = ['Вопросы PDF', 'Карточки', ...new Set(drills.map(d => d[1]))];
 
 export function Practice() {
-  const [params, setParams] = useSearchParams();
-  const start = Math.max(0, entries.findIndex(item => item.id === params.get('id') && (!params.get('q') || item.label === params.get('q'))));
+  const data = useStudy(state => state.data);
+  const [studied, setStudied] = useState(false);
   const [mode, change] = useState(0);
-  const index = start;
+  const include = (id: string) => !studied || statusOf(data, primaryTopicId(id)) >= 2;
+  const entries = allEntries.filter(item => include(item.id));
+  const exercises = drills.filter(row => row[1] === modes[mode] && include(row[0]));
+  const count = mode < 2 ? entries.length : exercises.length;
+  return <div className={styles.page}>
+    <div className={styles.pageHeading}><h1>Самопроверка</h1><p>23 билета · 69 вопросов · повторение по памяти</p></div>
+    <section className={styles.practice}>
+      <label><input type="checkbox" checked={studied} onChange={e => setStudied(e.target.checked)} />
+        Только изученные темы («Понимаю» и «Готов ответить»)</label>
+      <small>После верного ответа статус «Понимаю» сменится на «Готов ответить».</small>
+      <div className={styles.actions}>{modes.map((m,i) => <button key={m} className={styles.secondary} aria-pressed={i===mode}
+        onClick={() => change(i)}>{m}</button>)}</div>
+      {count ? <Round key={mode + '-' + studied} {...{mode, entries, exercises}} /> :
+        <p role="status">Для этого режима пока нет изученных тем. <Link to="/tickets">Открой билеты</Link> и отметь темы или отключи фильтр.</p>}
+    </section>
+    <Schedule />
+    <div className={styles.practice}>
+      <details><summary>Справочник обозначений</summary><MathText>{reference}</MathText></details>
+      <details><summary>Вне экзаменационных билетов</summary><small>Дополнительная тема · не влияет на прогресс · PDF, с. 72</small><MathText>{extra}</MathText></details>
+    </div>
+  </div>;
+}
+
+function Round({mode, entries, exercises}: {mode: number; entries: typeof allEntries; exercises: typeof drills}) {
+  const [params, setParams] = useSearchParams();
+  const index = Math.max(0, entries.findIndex(item => item.id === params.get('id') && (!params.get('q') || item.label === params.get('q'))));
   const [cursor, flip] = useState(0);
-  const {id} = entries[index];
+  const [attempt, restart] = useState(0);
+  const id = entries[index]?.id ?? exercises[0][0];
   const topic = topicsById.get(id)!;
   const deck = cards(topic);
-  const exercises = drills.filter(row => row[1] === modes[mode]);
   const part = cursor % (exercises.length || deck.length);
   const drill = exercises[part];
   const target = drill ? topicsById.get(drill[0])! : topic;
@@ -145,27 +171,18 @@ export function Practice() {
     setParams({id: entries[i].id, q: entries[i].label}, {replace: true});
   }
   function next() {
+    restart(n => n + 1);
     if (drill) flip((part+1)%exercises.length);
     else if (mode === 1 && part+1 < deck.length) flip(part+1);
     else go((index+1)%entries.length);
   }
-  return <div className={styles.page}>
-    <div className={styles.pageHeading}><h1>Самопроверка</h1><p>23 билета · 69 вопросов · повторение по памяти</p></div>
-    <div className={styles.actions}>{modes.map((m,i) => <button key={m} className={styles.secondary} aria-pressed={i===mode}
-      onClick={() => {change(i); flip(0);}}>{m}</button>)}</div>
-    <section className={styles.practice}>
+  return <>
       {drill ? <small>Задание {part+1} из {exercises.length}</small> :
         <label>Вопрос <select value={index} onChange={e => go(Number(e.target.value))}>
           {entries.map((item,i) => <option key={item.label} value={i}>{item.label}</option>)}
-        </select> {mode === 1 && ' · Карточка '+(part+1)+' из '+deck.length}</label>}
-      <Exercise key={[mode,index,part].join('-')} {...{question, solution, drill, target, next}} />
-    </section>
-    <Schedule />
-    <div className={styles.practice}>
-      <details><summary>Справочник обозначений</summary><MathText>{reference}</MathText></details>
-      <details><summary>Вне экзаменационных билетов</summary><small>Дополнительная тема · не влияет на прогресс · PDF, с. 72</small><MathText>{extra}</MathText></details>
-    </div>
-  </div>;
+        </select> · {index+1} из {entries.length}{mode === 1 && ' · Карточка '+(part+1)+' из '+deck.length}</label>}
+      <Exercise key={[index,target.id,attempt].join('-')} {...{question, solution, drill, target, next}} />
+  </>;
 }
 
 function Exercise({question, solution, drill, target, next}: {
@@ -173,6 +190,9 @@ function Exercise({question, solution, drill, target, next}: {
 }) {
   const [answer, reveal] = useState('');
   const [score, setScore] = useState<Result>();
+  const topicId = primaryTopicId(target.id);
+  const status = useStudy(state => statusOf(state.data, topicId));
+  const save = useStudy(state => state.save);
   const [order] = useState(() => {
     const choices = drill?.slice(3,6) ?? [];
     for (let i=choices.length-1;i>0;i--) {
@@ -182,9 +202,11 @@ function Exercise({question, solution, drill, target, next}: {
     return choices;
   });
   function mark(ok: boolean) {
-    setScore(grade(primaryTopicId(target.id),ok));
+    setScore(grade(topicId,ok));
+    if (ok && status === 2) void save({ type: 'status', topicId, status: 3 });
   }
   return <>
+    <small role="status">{statuses[status]}</small>
     <MathText>{question}</MathText>
     {drill ? <div className={styles.actions}>{order.map(choice => <button className={styles.secondary} key={choice}
       disabled={!!answer} data-correct={answer && (choice === answer || choice === drill[3]) ? choice === drill[3] : undefined}
